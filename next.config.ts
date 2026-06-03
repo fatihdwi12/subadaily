@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   },
 
   images: {
-    unoptimized: true, // ✅ bypass /_next/image yang error 400
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",
@@ -16,6 +16,19 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+
+  // ✅ TAMBAHAN: paksa browser refresh JS setiap deploy baru
+  headers: async () => [
+    {
+      source: "/(.*)",
+      headers: [
+        {
+          key: "Cache-Control",
+          value: "no-store, no-cache, must-revalidate",
+        },
+      ],
+    },
+  ],
 };
 
 export default nextConfig;
