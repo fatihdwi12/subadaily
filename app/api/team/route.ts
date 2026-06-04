@@ -7,5 +7,16 @@ export async function GET() {
     orderBy: { order: "asc" },
     select: { id: true, name: true, role: true, image: true },
   });
-  return NextResponse.json(members);
+
+  // ✅ Normalisasi path — pastikan selalu absolute path
+  const normalized = members.map((m) => ({
+    ...m,
+    image: m.image
+      ? m.image.startsWith("/")
+        ? m.image // sudah path lengkap → pakai langsung
+        : `/images/team/${m.image}` // hanya nama file → tambah prefix
+      : null,
+  }));
+
+  return NextResponse.json(normalized);
 }
