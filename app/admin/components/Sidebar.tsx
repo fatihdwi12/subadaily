@@ -71,6 +71,7 @@ const navLinks: NavItem[] = [
   },
   { href: "/admin/media-gallery", label: "Media", icon: ImagePlay },
   { href: "/admin/gallery", label: "Gallery", icon: ImageIcon },
+  { href: "/admin/hero", label: "Hero Section", icon: ImagePlay },
 
   { href: "/admin/about", label: "About", icon: Info },
   { href: "/admin/message", label: "Message", icon: MessageSquare },

@@ -4,25 +4,15 @@ import { useEffect, useCallback, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import Image from "next/image";
-import type { MediaItem } from "@/app/types";
 
-const mediaItems: MediaItem[] = [
-  {
-    id: 1,
-    type: "image",
-    src: "/images/hero-1.jpg",
-    alt: "Suba Daily Atmosphere",
-  },
-  { id: 2, type: "video", src: "/videos/banner-1.mp4" },
-  {
-    id: 3,
-    type: "image",
-    src: "/images/hero-3.jpg",
-    alt: "Suba Daily Coffee",
-  },
-];
+type MediaItem = {
+  id: string;
+  type: "image" | "video";
+  src: string;
+  alt?: string;
+};
 
-export default function Carousel() {
+export default function CarouselClient({ items }: { items: MediaItem[] }) {
   const [emblaRef, emblaApi] = useEmblaCarousel(
     { loop: true, dragFree: false, align: "center" },
     [Autoplay({ delay: 3000, stopOnInteraction: false })],
@@ -48,19 +38,14 @@ export default function Carousel() {
     [emblaApi],
   );
 
+  if (items.length === 0) return null;
+
   return (
-    /*
-      Breakpoint height:
-      - mobile (default) : aspect-ratio 7/3 ≈ 412×176
-      - sm (640px+)       : aspect-ratio 16/7
-      - md (768px+)       : aspect-ratio 16/6
-      - lg (1024px+)      : full screen height (100svh)
-    */
     <section className="relative w-full aspect-[7/3] sm:aspect-[16/7] md:aspect-[16/6] lg:aspect-auto lg:h-[100svh] overflow-hidden">
       {/* Carousel Viewport */}
       <div ref={emblaRef} className="w-full h-full touch-pan-y">
         <div className="flex h-full">
-          {mediaItems.map((item) => (
+          {items.map((item, idx) => (
             <div
               key={item.id}
               className="relative flex-[0_0_100%] min-w-0 h-full">
@@ -71,7 +56,7 @@ export default function Carousel() {
                   fill
                   sizes="100vw"
                   className="object-cover object-center"
-                  priority={item.id === 1}
+                  priority={idx === 0}
                 />
               ) : (
                 <video
@@ -91,7 +76,7 @@ export default function Carousel() {
 
       {/* Dot Indicators */}
       <div className="absolute bottom-3 sm:bottom-5 lg:bottom-8 left-1/2 -translate-x-1/2 flex gap-1.5 sm:gap-2 z-10">
-        {mediaItems.map((_, index) => (
+        {items.map((_, index) => (
           <button
             key={index}
             onClick={() => scrollTo(index)}

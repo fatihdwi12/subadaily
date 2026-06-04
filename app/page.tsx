@@ -2,7 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import Navbar from "@/app/components/layout/Navbar";
-import Carousel from "@/app/components/section/Caraousel";
+import Carousel from "@/app/components/section/Carousel";
 import OurStory from "@/app/components/section/OurStory";
 import VideoBanner from "@/app/components/section/VideoBanner";
 import OurAtmosphere from "@/app/components/section/OurAtmosphere";
@@ -11,7 +11,6 @@ import OurTeam from "@/app/components/section/OurTeam";
 import MediaGallerySection from "@/app/components/section/MediaGallerySection";
 import GallerySection from "@/app/components/section/GallerySection";
 
-// ✅ FIX: pindahkan ke sini dari MediaGallerySection.tsx
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {

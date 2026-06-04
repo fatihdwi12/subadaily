@@ -149,3 +149,15 @@ model User {
   password String
   name     String?
 }
+
+model CarouselItem {
+  id        String   @id @default(cuid())
+  type      String
+  filename  String
+  thumbnail String?
+  title     String?
+  status    String   @default("Active")
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
