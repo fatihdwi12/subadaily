@@ -1,6 +1,7 @@
+import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { mkdir, writeFile, unlink } from "fs/promises";
+import { mkdir, writeFile, unlink, chmod } from "fs/promises";
 import path from "path";
 
 // ── GET — ambil banner aktif ──────────────────────────────────────────────────
@@ -32,6 +33,8 @@ export async function POST(req: NextRequest) {
       Buffer.from(await file.arrayBuffer()),
     );
 
+    await chmod(path.join(uploadDir, filename), 0o644); 
+
     await prisma.heroBanner.updateMany({
       where: { page },
       data: { status: "Inactive" },
@@ -40,6 +43,10 @@ export async function POST(req: NextRequest) {
     const banner = await prisma.heroBanner.create({
       data: { page, image: `/images/hero/${filename}`, status: "Active" },
     });
+
+    revalidatePath("/our-team");
+    revalidatePath("/about");
+    revalidatePath("/");
 
     return NextResponse.json({ banner }, { status: 201 });
   } catch (error) {
@@ -62,6 +69,11 @@ export async function DELETE(req: NextRequest) {
       );
     }
     await prisma.heroBanner.delete({ where: { id } });
+
+    revalidatePath("/our-team"); 
+    revalidatePath("/about");
+
+
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("HERO BANNER DELETE ERROR:", error);

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { mkdir, writeFile } from "fs/promises";
+import { mkdir, writeFile, chmod } from "fs/promises";
+import { revalidatePath } from "next/cache"; 
 import path from "path";
 
 export async function GET() {
@@ -36,7 +37,9 @@ export async function POST(req: NextRequest) {
       const uploadDir = path.join(process.cwd(), "public", "images", "menu");
       await mkdir(uploadDir, { recursive: true });
       const buffer = Buffer.from(await file.arrayBuffer());
-      await writeFile(path.join(uploadDir, filename), buffer);
+      const filePath = path.join(uploadDir, filename);
+      await writeFile(filePath, buffer);
+      await chmod(filePath, 0o644);
     }
 
     let finalOrder = 0;
@@ -61,6 +64,9 @@ export async function POST(req: NextRequest) {
         image: filename,
       },
     });
+
+    revalidatePath("/menu");
+    revalidatePath("/");
 
     return NextResponse.json({ item }, { status: 201 });
   } catch (error) {

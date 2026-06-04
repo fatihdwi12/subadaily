@@ -1,4 +1,6 @@
+export const dynamic = "force-dynamic";
 // app/menu/page.tsx
+
 import { prisma } from "@/lib/prisma";
 import MenuPageClient from "./MenuPageClient";
 import Image from "next/image";
