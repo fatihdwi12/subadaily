@@ -8,22 +8,12 @@ export async function GET() {
     select: { id: true, name: true, role: true, image: true },
   });
 
-<<<<<<< HEAD
-  // ✅ Normalisasi path — pastikan selalu absolute path
   const normalized = members.map((m) => ({
     ...m,
     image: m.image
       ? m.image.startsWith("/")
-        ? m.image // sudah path lengkap → pakai langsung
-        : `/images/team/${m.image}` // hanya nama file → tambah prefix
-=======
-   const normalized = members.map((m) => ({
-    ...m,
-    image: m.image
-      ? m.image.startsWith("/")
-        ? m.image                          // sudah path lengkap → pakai langsung
-        : `/images/team/${m.image}`        // hanya nama file → tambah prefix
->>>>>>> ad942ef89bf0e48872fa05e6a115fa1df5e0a7d2
+        ? m.image
+        : `/images/team/${m.image}`
       : null,
   }));
 
