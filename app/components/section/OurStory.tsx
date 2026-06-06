@@ -4,9 +4,12 @@ import Image from "next/image";
 export default async function OurStory() {
   const content = await prisma.aboutContent.findFirst();
 
-  const photo = content?.photo1 ?? "/images/hero-1.jpg";
+  const photo = content?.photo1
+    ? `/images/about/${content.photo1}`
+    : "/images/hero-1.jpg";
+
   const intro =
-    content?.intro1 ??
+    content?.intro1 ||
     "Suba Daily is built on a deep attention to taste, atmosphere, and experience. We believe that what is served on the table is just as important as what is felt within the space.";
 
   return (
@@ -34,7 +37,7 @@ export default async function OurStory() {
             <p className="text-white/80 text-sm sm:text-base lg:text-lg leading-relaxed text-justify">
               {intro}
             </p>
-            {content?.intro2 && (
+            {content?.intro2 && content.intro2.trim() !== "" && (
               <p className="text-white/80 text-sm sm:text-base lg:text-lg leading-relaxed text-justify">
                 {content.intro2}
               </p>

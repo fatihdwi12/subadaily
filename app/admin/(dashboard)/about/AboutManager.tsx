@@ -55,7 +55,6 @@ export default function AboutManager({
   const [values, setValues] = useState(initialValues);
   const [loading, setLoading] = useState(false);
 
-  // ── Save Intro & Stats ──
   async function saveContent() {
     setLoading(true);
     const res = await fetch("/api/admin/about/content", {
@@ -68,7 +67,6 @@ export default function AboutManager({
     setLoading(false);
   }
 
-  // ── Save Values ──
   async function saveValue(val: AboutValue) {
     const res = await fetch(`/api/admin/about/values/${val.id}`, {
       method: "PATCH",
@@ -115,7 +113,7 @@ export default function AboutManager({
         <div>
           <h1 className="text-3xl font-bold text-white">About Us</h1>
           <p className="mt-1 text-sm text-neutral-500">
-            Kelola konten halaman About
+            Kelola konten halaman About — termasuk Our Story
           </p>
         </div>
 
@@ -135,10 +133,16 @@ export default function AboutManager({
         {/* ── Tab: Intro & Stats ── */}
         {tab === "Intro & Stats" && (
           <div className="flex flex-col gap-6">
+            {/* Our Story Section */}
             <div className="rounded-2xl border border-neutral-800 bg-neutral-900/50 p-6">
-              <h2 className="mb-5 text-base font-semibold text-white">
-                Intro Section
-              </h2>
+              <div className="flex items-center gap-2 mb-5">
+                <h2 className="text-base font-semibold text-white">
+                  Our Story
+                </h2>
+                <span className="rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
+                  Tampil di homepage
+                </span>
+              </div>
               <div className="flex flex-col gap-4">
                 <div>
                   <label className="mb-2 block text-sm text-white/70">
@@ -149,34 +153,46 @@ export default function AboutManager({
                     onChange={(e) =>
                       setContent({ ...content, tagline: e.target.value })
                     }
+                    placeholder="More Than Just a Coffee Shop."
                     className="h-11 w-full rounded-xl border border-neutral-700 bg-neutral-900 px-4 text-sm text-white outline-none focus:border-neutral-500"
                   />
                 </div>
                 <div>
                   <label className="mb-2 block text-sm text-white/70">
-                    Paragraf 1
+                    Paragraf 1{" "}
+                    <span className="text-neutral-600">(Our Story)</span>
                   </label>
                   <textarea
-                    rows={3}
+                    rows={4}
                     value={content.intro1 ?? ""}
                     onChange={(e) =>
                       setContent({ ...content, intro1: e.target.value })
                     }
+                    placeholder="Ceritakan asal-usul Suba Daily..."
                     className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-3 text-sm text-white outline-none focus:border-neutral-500 resize-none"
                   />
+                  <p className="mt-1 text-xs text-neutral-600">
+                    {content.intro1?.length ?? 0} karakter
+                  </p>
                 </div>
                 <div>
                   <label className="mb-2 block text-sm text-white/70">
-                    Paragraf 2
+                    Paragraf 2{" "}
+                    <span className="text-neutral-600">(opsional)</span>
                   </label>
                   <textarea
-                    rows={3}
+                    rows={4}
                     value={content.intro2 ?? ""}
                     onChange={(e) =>
                       setContent({ ...content, intro2: e.target.value })
                     }
+                    placeholder="Lanjutan cerita (kosongkan jika tidak perlu)..."
                     className="w-full rounded-xl border border-neutral-700 bg-neutral-900 px-4 py-3 text-sm text-white outline-none focus:border-neutral-500 resize-none"
                   />
+                  <p className="mt-1 text-xs text-neutral-600">
+                    {content.intro2?.length ?? 0} karakter — kosong = tidak
+                    ditampilkan
+                  </p>
                 </div>
               </div>
             </div>
@@ -189,6 +205,7 @@ export default function AboutManager({
                   <div
                     key={i}
                     className="flex flex-col gap-2 rounded-xl border border-neutral-800 p-4">
+                    <p className="text-xs text-neutral-600 mb-1">Stat {i}</p>
                     <input
                       value={(content as any)[`stat${i}Number`] ?? ""}
                       onChange={(e) =>
@@ -228,6 +245,11 @@ export default function AboutManager({
         {/* ── Tab: Values ── */}
         {tab === "Values" && (
           <div className="flex flex-col gap-4">
+            {values.length === 0 && (
+              <p className="text-sm text-neutral-500">
+                Belum ada value. Klik tombol di bawah untuk menambahkan.
+              </p>
+            )}
             {values.map((val, idx) => (
               <div
                 key={val.id}
@@ -383,9 +405,13 @@ function AboutPhotoManager({ content, setContent, onSave, loading }: any) {
     });
     const data = await res.json();
     if (res.ok) {
-      if (slot === 1)
+      if (slot === 1) {
         setContent((prev: any) => ({ ...prev, photo1: data.filename }));
-      else setContent((prev: any) => ({ ...prev, photo2: data.filename }));
+        setPreview1(null); // reset preview, pakai path server
+      } else {
+        setContent((prev: any) => ({ ...prev, photo2: data.filename }));
+        setPreview2(null);
+      }
     }
     setUploading(false);
   }
@@ -393,14 +419,17 @@ function AboutPhotoManager({ content, setContent, onSave, loading }: any) {
   return (
     <div className="flex flex-col gap-6">
       <div className="rounded-2xl border border-neutral-800 bg-neutral-900/50 p-6">
-        <h2 className="mb-5 text-base font-semibold text-white">
-          Foto Visual Break
-        </h2>
+        <div className="flex items-center gap-2 mb-5">
+          <h2 className="text-base font-semibold text-white">Foto Our Story</h2>
+          <span className="rounded-full bg-neutral-800 px-2 py-0.5 text-[10px] text-neutral-400">
+            Disimpan di /public/images/about/
+          </span>
+        </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {[
             {
               slot: 1 as const,
-              label: "Foto Utama (16:9)",
+              label: "Foto Utama (tampil di OurStory)",
               ref: ref1,
               preview: preview1,
               setPreview: setPreview1,
@@ -441,7 +470,7 @@ function AboutPhotoManager({ content, setContent, onSave, loading }: any) {
                   <div className="relative w-full h-40">
                     <Image
                       src={preview ?? `/images/about/${existing}`}
-                      alt="preview"
+                      alt={`Preview foto ${slot}`}
                       fill
                       className="object-cover"
                     />
@@ -466,6 +495,11 @@ function AboutPhotoManager({ content, setContent, onSave, loading }: any) {
                   </div>
                 )}
               </div>
+              {existing && (
+                <p className="mt-1 text-[11px] text-neutral-600 truncate">
+                  {existing}
+                </p>
+              )}
             </div>
           ))}
         </div>
