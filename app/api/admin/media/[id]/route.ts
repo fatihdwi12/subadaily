@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { unlink } from "fs/promises";
 import path from "path";
+import { requireAdmin, sanitizeStatus, safeUnlink } from "@/lib/security";
 
 export async function DELETE(
   _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }, // ← Promise
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const authResult = await requireAdmin();
+  if (!authResult.authenticated) return authResult.response;
+
   try {
-    const { id } = await params; // ← await dulu
+    const { id } = await params;
 
     const item = await prisma.media.findUnique({ where: { id } });
 
@@ -18,13 +21,10 @@ export async function DELETE(
         { status: 404 },
       );
 
-    const filePath = path.join(
-      process.cwd(),
-      "public",
-      "images",
+    await safeUnlink(
+      path.join(process.cwd(), "public", "images", "media"),
       item.filename,
     );
-    await unlink(filePath).catch(() => {});
 
     await prisma.media.delete({ where: { id } });
 
@@ -40,18 +40,23 @@ export async function DELETE(
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }, // ← Promise
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const authResult = await requireAdmin();
+  if (!authResult.authenticated) return authResult.response;
+
   try {
-    const { id } = await params; // ← await dulu
+    const { id } = await params;
     const body = await req.json();
 
     const item = await prisma.media.update({
       where: { id },
       data: {
-        ...(body.title !== undefined && { title: body.title }),
-        ...(body.status !== undefined && { status: body.status }),
-        ...(body.order !== undefined && { order: Number(body.order) }),
+        ...(typeof body?.title === "string" && { title: body.title.trim() }),
+        ...(body?.status !== undefined && {
+          status: sanitizeStatus(body.status),
+        }),
+        ...(body?.order !== undefined && { order: Number(body.order) || 0 }),
       },
     });
 

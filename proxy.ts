@@ -1,21 +1,25 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
 
-export function proxy(req: NextRequest) {
-  const token =
-    req.cookies.get("next-auth.session-token")?.value ||
-    req.cookies.get("__Secure-next-auth.session-token")?.value ||
-    req.cookies.get("authjs.session-token")?.value ||
-    req.cookies.get("__Secure-authjs.session-token")?.value;
+export const proxy = auth((req) => {
+  const { pathname } = req.nextUrl;
+  const isAuthenticated = Boolean(req.auth?.user?.id);
 
-  const isLoginPage = req.nextUrl.pathname === "/admin/login";
+  if (pathname.startsWith("/api/admin")) {
+    if (!isAuthenticated) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    return NextResponse.next();
+  }
 
-  if (!token && !isLoginPage && req.nextUrl.pathname.startsWith("/admin")) {
+  const isLoginPage = pathname === "/admin/login";
+  if (pathname.startsWith("/admin") && !isLoginPage && !isAuthenticated) {
     return NextResponse.redirect(new URL("/admin/login", req.url));
   }
 
   return NextResponse.next();
-}
+});
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/api/admin/:path*"],
 };

@@ -2,8 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { mkdir, writeFile, chmod } from "fs/promises";
 import path from "path";
+import crypto from "crypto";
+import { requireAdmin, validateUploadFile } from "@/lib/security";
 
 export async function GET() {
+  const authResult = await requireAdmin();
+  if (!authResult.authenticated) return authResult.response;
+
   const items = await prisma.carouselItem.findMany({
     orderBy: { order: "asc" },
   });
@@ -11,27 +16,34 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const authResult = await requireAdmin();
+  if (!authResult.authenticated) return authResult.response;
+
   try {
     const form = await req.formData();
-    const file = form.get("file") as File | null;
-    const title = (form.get("title") as string) || "";
-    const type = (form.get("type") as string) || "image";
+    const title = ((form.get("title") as string) || "").trim();
 
-    if (!file)
-      return NextResponse.json({ error: "File wajib diisi." }, { status: 400 });
+    const validated = await validateUploadFile(form.get("file"), {
+      allowImage: true,
+      allowVideo: true,
+      maxImageBytes: 5 * 1024 * 1024,
+      maxVideoBytes: 50 * 1024 * 1024,
+    });
+    if (!validated.ok) {
+      return NextResponse.json(
+        { error: validated.error },
+        { status: validated.status },
+      );
+    }
 
-    const ext = file.name.split(".").pop() || "jpg";
-    const filename = `hero-${Date.now()}.${ext}`;
-
-    // ✅ HANYA INI YANG BERUBAH: pisah folder berdasarkan tipe
-    const isVideo = type === "video";
-    const subDir = isVideo ? "videos" : path.join("images", "hero");
+    const type = validated.kind;
+    const filename = `hero-${Date.now()}-${crypto.randomBytes(4).toString("hex")}.${validated.ext}`;
+    const subDir = type === "video" ? "videos" : path.join("images", "hero");
     const uploadDir = path.join(process.cwd(), "public", subDir);
     await mkdir(uploadDir, { recursive: true });
 
-    const buffer = Buffer.from(await file.arrayBuffer());
     const filePath = path.join(uploadDir, filename);
-    await writeFile(filePath, buffer);
+    await writeFile(filePath, validated.buffer);
     await chmod(filePath, 0o644);
 
     const lastItem = await prisma.carouselItem.findFirst({

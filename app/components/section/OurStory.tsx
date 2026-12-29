@@ -4,9 +4,7 @@ import Image from "next/image";
 export default async function OurStory() {
   const content = await prisma.aboutContent.findFirst();
 
-  const photo = content?.photo1
-    ? `/images/about/${content.photo1}`
-    : "/images/hero-1.jpg";
+  const photo = "/images/about/hero-1.jpg";
 
   const intro =
     content?.intro1 ||

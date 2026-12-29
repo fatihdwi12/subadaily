@@ -1,18 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { unlink } from "fs/promises";
 import path from "path";
+import { requireAdmin, sanitizeStatus, safeUnlink } from "@/lib/security";
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }, // ← Promise
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const authResult = await requireAdmin();
+  if (!authResult.authenticated) return authResult.response;
+
   try {
-    const { id } = await params; // ← await
+    const { id } = await params;
     const body = await req.json();
     const item = await prisma.gallery.update({
       where: { id },
-      data: body,
+      data: {
+        ...(typeof body?.title === "string" && { title: body.title.trim() }),
+        ...(body?.status !== undefined && {
+          status: sanitizeStatus(body.status),
+        }),
+        ...(body?.order !== undefined && { order: Number(body.order) || 0 }),
+      },
     });
     return NextResponse.json(item);
   } catch (error) {
@@ -23,10 +32,13 @@ export async function PATCH(
 
 export async function DELETE(
   _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }, // ← Promise
+  { params }: { params: Promise<{ id: string }> },
 ) {
+  const authResult = await requireAdmin();
+  if (!authResult.authenticated) return authResult.response;
+
   try {
-    const { id } = await params; // ← await
+    const { id } = await params;
 
     const item = await prisma.gallery.findUnique({
       where: { id },
@@ -39,11 +51,11 @@ export async function DELETE(
       );
     }
 
-    // Hapus file fisik sesuai type
-    const subDir =
-      item.type === "video" ? "videos" : path.join("images", "gallery");
-    const filePath = path.join(process.cwd(), "public", subDir, item.filename);
-    await unlink(filePath).catch(() => {});
+    const baseDir =
+      item.type === "video"
+        ? path.join(process.cwd(), "public", "videos")
+        : path.join(process.cwd(), "public", "images", "gallery");
+    await safeUnlink(baseDir, item.filename);
 
     await prisma.gallery.delete({ where: { id } });
 

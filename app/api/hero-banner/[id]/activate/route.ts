@@ -1,15 +1,18 @@
 // app/api/hero-banner/[id]/activate/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/security";
 
 export async function PATCH(
-  req: NextRequest,
+  _req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const authResult = await requireAdmin();
+  if (!authResult.authenticated) return authResult.response;
+
   const { id } = await params;
 
   try {
-    // Ambil banner yang akan diaktifkan untuk tahu page-nya
     const target = await prisma.heroBanner.findUnique({
       where: { id },
     });
@@ -21,7 +24,6 @@ export async function PATCH(
       );
     }
 
-    // Nonaktifkan semua banner di page yang sama, lalu aktifkan yang dipilih
     await prisma.$transaction([
       prisma.heroBanner.updateMany({
         where: { page: target.page },

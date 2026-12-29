@@ -1,26 +1,16 @@
-// app/admin/layout.tsx
-"use client";
-import { usePathname } from "next/navigation";
-import Sidebar from "@/app/admin/components/Sidebar";
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
+import AdminShell from "./AdminShell";
 
-export default function AdminLayout({
+export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
-  const isLoginPage = pathname === "/admin/login";
-
-  if (isLoginPage) {
-    return <>{children}</>; // ← render tanpa sidebar
+  const session = await auth();
+  if (!session?.user?.id) {
+    redirect("/admin/login");
   }
 
-  return (
-    <div className="min-h-screen bg-zinc-950 text-white">
-      <Sidebar />
-      <main className="md:ml-60 pt-14 md:pt-0 p-4 sm:p-6 lg:p-8 min-h-screen">
-        {children}
-      </main>
-    </div>
-  );
+  return <AdminShell>{children}</AdminShell>;
 }

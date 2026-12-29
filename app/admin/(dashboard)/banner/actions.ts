@@ -1,14 +1,22 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { unlink } from "fs/promises";
 import path from "path";
 import { revalidatePath } from "next/cache";
+import { requireAdminSession, safeUnlink } from "@/lib/security";
 
 export async function createBanner(filename: string, order: number) {
+  const session = await requireAdminSession();
+  if (!session) return { success: false, banner: null };
+
   try {
+    const safeFilename = path.basename(filename);
     const banner = await prisma.banner.create({
-      data: { filename, order, status: "Active" },
+      data: {
+        filename: safeFilename,
+        order: Number.isFinite(order) ? order : 0,
+        status: "Active",
+      },
     });
     revalidatePath("/");
     revalidatePath("/admin/banner");
@@ -19,10 +27,18 @@ export async function createBanner(filename: string, order: number) {
 }
 
 export async function deleteBanner(id: string, filename: string) {
+  const session = await requireAdminSession();
+  if (!session) return { success: false };
+
   try {
+    const existing = await prisma.banner.findUnique({ where: { id } });
+    if (!existing) return { success: false };
+
     await prisma.banner.delete({ where: { id } });
-    const filePath = path.join(process.cwd(), "public", "videos", filename);
-    await unlink(filePath).catch(() => {});
+    await safeUnlink(
+      path.join(process.cwd(), "public", "videos"),
+      existing.filename || filename,
+    );
     revalidatePath("/");
     revalidatePath("/admin/banner");
     return { success: true };
@@ -32,6 +48,9 @@ export async function deleteBanner(id: string, filename: string) {
 }
 
 export async function toggleBannerStatus(id: string) {
+  const session = await requireAdminSession();
+  if (!session) return { success: false, banner: null };
+
   try {
     const banner = await prisma.banner.findUnique({ where: { id } });
     if (!banner) return { success: false, banner: null };
@@ -48,12 +67,15 @@ export async function toggleBannerStatus(id: string) {
 }
 
 export async function reorderBanner(items: { id: string; order: number }[]) {
+  const session = await requireAdminSession();
+  if (!session) return { success: false };
+
   try {
     await Promise.all(
       items.map((item) =>
         prisma.banner.update({
           where: { id: item.id },
-          data: { order: item.order },
+          data: { order: Number(item.order) || 0 },
         }),
       ),
     );

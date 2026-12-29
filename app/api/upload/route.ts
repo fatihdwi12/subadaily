@@ -1,43 +1,34 @@
 import { NextResponse } from "next/server";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
+import crypto from "crypto";
+import { requireAdmin, validateUploadFile } from "@/lib/security";
 
 export async function POST(req: Request) {
+  const authResult = await requireAdmin();
+  if (!authResult.authenticated) return authResult.response;
+
   const formData = await req.formData();
-  const file = formData.get("file") as File;
+  const validated = await validateUploadFile(formData.get("file"), {
+    allowImage: true,
+    allowVideo: true,
+    maxImageBytes: 5 * 1024 * 1024,
+    maxVideoBytes: 50 * 1024 * 1024,
+  });
 
-  if (!file) {
+  if (!validated.ok) {
     return NextResponse.json(
-      { error: "File tidak ditemukan" },
-      { status: 400 },
+      { error: validated.error },
+      { status: validated.status },
     );
   }
 
-  // Validasi ukuran: video maks 50MB, gambar maks 5MB
-  const isVideo = file.type.startsWith("video/");
-  const maxSize = isVideo ? 50 * 1024 * 1024 : 5 * 1024 * 1024;
-
-  if (file.size > maxSize) {
-    return NextResponse.json(
-      { error: `File terlalu besar (maks ${isVideo ? "50MB" : "5MB"})` },
-      { status: 400 },
-    );
-  }
-
-  const bytes = await file.arrayBuffer();
-  const buffer = Buffer.from(bytes);
-
-  const ext = path.extname(file.name);
-  const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}${ext}`;
-
-  // Tentukan folder berdasarkan tipe file
-  const subDir = isVideo ? "videos" : "images/uploads";
+  const filename = `${Date.now()}-${crypto.randomBytes(8).toString("hex")}.${validated.ext}`;
+  const subDir = validated.kind === "video" ? "videos" : "images/uploads";
   const uploadDir = path.join(process.cwd(), "public", subDir);
 
   await mkdir(uploadDir, { recursive: true });
-
-  const filePath = path.join(uploadDir, filename);
-  await writeFile(filePath, buffer);
+  await writeFile(path.join(uploadDir, filename), validated.buffer);
 
   return NextResponse.json({
     path: `/${subDir}/${filename}`,

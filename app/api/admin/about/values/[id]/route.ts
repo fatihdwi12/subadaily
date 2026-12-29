@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/security";
 
 type Context = {
   params: Promise<{
@@ -8,6 +9,9 @@ type Context = {
 };
 
 export async function GET(_req: NextRequest, { params }: Context) {
+  const authResult = await requireAdmin();
+  if (!authResult.authenticated) return authResult.response;
+
   try {
     const { id } = await params;
 
@@ -33,6 +37,9 @@ export async function GET(_req: NextRequest, { params }: Context) {
 }
 
 export async function PATCH(req: NextRequest, { params }: Context) {
+  const authResult = await requireAdmin();
+  if (!authResult.authenticated) return authResult.response;
+
   try {
     const { id } = await params;
     const body = await req.json();
@@ -51,10 +58,12 @@ export async function PATCH(req: NextRequest, { params }: Context) {
     const value = await prisma.aboutValue.update({
       where: { id },
       data: {
-        number: body.number,
-        title: body.title,
-        desc: body.desc,
-        order: body.order,
+        ...(typeof body?.number === "string" && {
+          number: body.number.trim(),
+        }),
+        ...(typeof body?.title === "string" && { title: body.title.trim() }),
+        ...(typeof body?.desc === "string" && { desc: body.desc.trim() }),
+        ...(body?.order !== undefined && { order: Number(body.order) || 0 }),
       },
     });
 
@@ -66,6 +75,9 @@ export async function PATCH(req: NextRequest, { params }: Context) {
 }
 
 export async function DELETE(_req: NextRequest, { params }: Context) {
+  const authResult = await requireAdmin();
+  if (!authResult.authenticated) return authResult.response;
+
   try {
     const { id } = await params;
 

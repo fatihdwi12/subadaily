@@ -1,17 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
-import { writeFile } from "fs/promises";
+import { mkdir, writeFile } from "fs/promises";
 import path from "path";
+import crypto from "crypto";
+import { requireAdmin, validateUploadFile } from "@/lib/security";
 
 export async function POST(req: NextRequest) {
+  const authResult = await requireAdmin();
+  if (!authResult.authenticated) return authResult.response;
+
   const formData = await req.formData();
-  const file = formData.get("file") as File;
-  if (!file) return NextResponse.json({ error: "No file" }, { status: 400 });
+  const validated = await validateUploadFile(formData.get("file"), {
+    allowImage: false,
+    allowVideo: true,
+    maxVideoBytes: 50 * 1024 * 1024,
+  });
 
-  const bytes = await file.arrayBuffer();
-  const buffer = Buffer.from(bytes);
-  const filename = `banner-${Date.now()}.mp4`;
-  const filePath = path.join(process.cwd(), "public", "videos", filename);
+  if (!validated.ok) {
+    return NextResponse.json(
+      { error: validated.error },
+      { status: validated.status },
+    );
+  }
 
-  await writeFile(filePath, buffer);
+  const filename = `banner-${Date.now()}-${crypto.randomBytes(4).toString("hex")}.${validated.ext}`;
+  const uploadDir = path.join(process.cwd(), "public", "videos");
+  await mkdir(uploadDir, { recursive: true });
+  await writeFile(path.join(uploadDir, filename), validated.buffer);
+
   return NextResponse.json({ filename });
 }
