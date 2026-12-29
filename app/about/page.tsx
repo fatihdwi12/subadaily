@@ -3,6 +3,8 @@ import Image from "next/image";
 import Navbar from "@/app/components/layout/Navbar";
 import Footer from "@/app/components/layout/Footer";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "About Us — Suba Daily",
   description: "Kenali lebih dekat Suba Daily.",
